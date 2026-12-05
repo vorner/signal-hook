@@ -1,3 +1,7 @@
+# signal-hook-registry-0.4.9
+
+* Don't use `SA_RESTART` on QNX 8 (#220).
+
 # 0.4.6
 
 * Allow registering `'static` flags in addition to Arc ones (#215, #180).

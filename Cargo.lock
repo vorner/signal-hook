@@ -728,7 +728,7 @@ dependencies = [
  "cc",
  "libc",
  "serial_test",
- "signal-hook-registry 1.4.8",
+ "signal-hook-registry 1.4.9",
 ]
 
 [[package]]
@@ -760,20 +760,20 @@ dependencies = [
 [[package]]
 name = "signal-hook-registry"
 version = "1.4.8"
-dependencies = [
- "errno",
- "libc",
- "signal-hook",
-]
-
-[[package]]
-name = "signal-hook-registry"
-version = "1.4.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c4db69cba1110affc0e9f7bcd48bbf87b3f4fc7c61fc9155afd4c469eb3d6c1b"
 dependencies = [
  "errno",
  "libc",
+]
+
+[[package]]
+name = "signal-hook-registry"
+version = "1.4.9"
+dependencies = [
+ "errno",
+ "libc",
+ "signal-hook",
 ]
 
 [[package]]
@@ -843,7 +843,7 @@ dependencies = [
  "mio 1.2.4",
  "parking_lot",
  "pin-project-lite",
- "signal-hook-registry 1.4.8 (registry+https://github.com/rust-lang/crates.io-index)",
+ "signal-hook-registry 1.4.8",
  "socket2",
  "tokio-macros",
  "windows-sys 0.61.2",
