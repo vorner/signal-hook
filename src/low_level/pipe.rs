@@ -88,6 +88,38 @@ const MSG_NOWAIT: i32 = libc::MSG_NONBLOCK;
 #[cfg(not(target_os = "aix"))]
 const MSG_NOWAIT: i32 = libc::MSG_DONTWAIT;
 
+// If the read end is already closed (eg. `Handle::close` called after the `Signals` got dropped),
+// the send fails with `EPIPE` and, by default, raises `SIGPIPE`, killing the whole process. Ask the
+// kernel not to do that on the platforms where the flag is supported.
+#[cfg(any(
+    target_os = "android",
+    target_os = "dragonfly",
+    target_os = "freebsd",
+    target_os = "haiku",
+    target_os = "hurd",
+    target_os = "illumos",
+    target_os = "linux",
+    target_os = "netbsd",
+    target_os = "openbsd",
+    target_os = "solaris",
+    target_vendor = "apple",
+))]
+const SEND_FLAGS: c_int = MSG_NOWAIT | libc::MSG_NOSIGNAL;
+#[cfg(not(any(
+    target_os = "android",
+    target_os = "dragonfly",
+    target_os = "freebsd",
+    target_os = "haiku",
+    target_os = "hurd",
+    target_os = "illumos",
+    target_os = "linux",
+    target_os = "netbsd",
+    target_os = "openbsd",
+    target_os = "solaris",
+    target_vendor = "apple",
+)))]
+const SEND_FLAGS: c_int = MSG_NOWAIT;
+
 #[derive(Copy, Clone)]
 pub(crate) enum WakeMethod {
     Send,
@@ -136,11 +168,12 @@ pub(crate) fn wake(pipe: BorrowedFd<'_>, method: WakeMethod) {
         //   two conceivable errors are EBADFD, if someone passes a non-existent file descriptor or
         //   if it is closed. The second is EAGAIN, in which case the pipe is full ‒ there were
         //   many signals, but the reader didn't have time to read the data yet. It'll still get
-        //   woken up, so not fitting another letter in it is fine.
+        //   woken up, so not fitting another letter in it is fine. There's also EPIPE if the read
+        //   end is already gone, but then there's nobody to wake up anyway.
         let data = b"X" as *const _ as *const _;
         match method {
             WakeMethod::Write => libc::write(pipe.as_raw_fd(), data, 1),
-            WakeMethod::Send => libc::send(pipe.as_raw_fd(), data, 1, MSG_NOWAIT),
+            WakeMethod::Send => libc::send(pipe.as_raw_fd(), data, 1, SEND_FLAGS),
         };
     }
 }
@@ -165,14 +198,15 @@ pub(crate) fn wake(pipe: BorrowedFd<'_>, method: WakeMethod) {
 ///
 /// * The [`FD_CLOEXEC`][libc::FD_CLOEXEC] flag is set on the file descriptor.
 /// * If the file descriptor can be used with [`send`][libc::send], it'll be used together with
-///   [`MSG_DONTWAIT`][libc::MSG_DONTWAIT]. This is tested by sending `0` bytes of data (depending
-///   on the socket type, this might wake the read end with an empty message).
+///   [`MSG_DONTWAIT`][libc::MSG_DONTWAIT] (and `MSG_NOSIGNAL` where supported, so a closed read
+///   end doesn't raise `SIGPIPE`). This is tested by sending `0` bytes of data (depending on the
+///   socket type, this might wake the read end with an empty message).
 /// * If it is not possible, the [`O_NONBLOCK`][libc::O_NONBLOCK] will be set on the file
 ///   descriptor and [`write`][libc::write] will be used instead.
 pub fn register_raw(signal: c_int, pipe: OwnedFd) -> Result<SigId, Error> {
     let raw = pipe.as_raw_fd();
     add_fcntl_flag(raw, libc::F_GETFD, libc::F_SETFD, libc::FD_CLOEXEC)?;
-    let res = unsafe { libc::send(raw, &[] as *const _, 0, MSG_NOWAIT) };
+    let res = unsafe { libc::send(raw, &[] as *const _, 0, SEND_FLAGS) };
     let method = match (res, Error::last_os_error().kind()) {
         (0, _) | (-1, ErrorKind::WouldBlock) => WakeMethod::Send,
         _ => {
