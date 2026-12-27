@@ -2,17 +2,19 @@
 #![warn(missing_docs)]
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
-//! A module for integrating signal handling with the async-std runtime.
+//! A module for integrating signal handling with async-std and other runtimes
+//! built on `async-io`.
 //!
 //! This provides the [`Signals`] struct which acts as a
-//! [`Stream`] of signals.
+//! [`Stream`] of signals. Besides async-std, it works with eg. smol or plain
+//! `async_io::block_on` as below.
 //!
 //! # Example
 //!
 //! ```rust
 //! use std::io::Error;
 //!
-//! use async_std::prelude::*;
+//! use futures_lite::{future, StreamExt};
 //!
 //! use signal_hook::consts::signal::*;
 //! use signal_hook_async_std::Signals;
@@ -32,18 +34,16 @@
 //!     }
 //! }
 //!
-//! #[async_std::main]
-//! async fn main() -> Result<(), Error> {
+//! fn main() -> Result<(), Error> {
 //!     let signals = Signals::new(&[SIGHUP, SIGTERM, SIGINT, SIGQUIT])?;
 //!     let handle = signals.handle();
 //!
-//!     let signals_task = async_std::task::spawn(handle_signals(signals));
+//!     async_io::block_on(future::zip(handle_signals(signals), async {
+//!         // Execute your main program logic
 //!
-//!     // Execute your main program logic
-//!
-//!     // Terminate the signal stream.
-//!     handle.close();
-//!     signals_task.await;
+//!         // Terminate the signal stream.
+//!         handle.close();
+//!     }));
 //!
 //!     Ok(())
 //! }

@@ -27,7 +27,6 @@ futures-lite = "~2"
 signal-hook = { version = "~0.4", path = ".." }
 
 [dev-dependencies]
-async-std = { version = "~1", features = ["attributes"] }
 serial_test = { path = "../serial_test" }
 
 [package.metadata.docs.rs]
