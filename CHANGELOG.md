@@ -1,11 +1,13 @@
+# Unreleased
+
+* Fall back to nonblocking writes for iterator wake-ups when socket sends are denied,
+  preventing lost signal notifications and hangs during shutdown in restricted sandboxes.
+
 # signal-hook-registry-0.4.9
 
 * Don't use `SA_RESTART` on QNX 8 (#220).
 
 # 0.4.6
-
-* Fall back to nonblocking writes for iterator wake-ups when socket sends are denied,
-  preventing lost signal notifications and hangs during shutdown in restricted sandboxes.
 
 * Allow registering `'static` flags in addition to Arc ones (#215, #180).
 
