@@ -1,7 +1,8 @@
-# Unreleased
+# 0.4.7
 
-* Fall back to nonblocking writes for iterator wake-ups when socket sends are denied,
-  preventing lost signal notifications and hangs during shutdown in restricted sandboxes.
+* Fall back to nonblocking writes for iterator wake-ups when socket sends are
+  denied, preventing lost signal notifications and hangs during shutdown in
+  restricted sandboxes.
 
 # signal-hook-registry-0.4.9
 
@@ -13,10 +14,11 @@
 
 # 0.4.5
 
-* `pipe::register_raw` now really sets close-on-exec (`FD_CLOEXEC`) on the file descriptor, for
-  both pipes and sockets (#206).
-* Removed the 32-bit Android `sigemptyset`/`sigaddset` fallback, which panicked in
-  `emulate_default_handler` (#207). Android below API 21 is no longer supported.
+* `pipe::register_raw` now really sets close-on-exec (`FD_CLOEXEC`) on the file
+  descriptor, for both pipes and sockets (#206).
+* Removed the 32-bit Android `sigemptyset`/`sigaddset` fallback, which panicked
+  in `emulate_default_handler` (#207). Android below API 21 is no longer
+  supported.
 
 # 0.4.4
 
