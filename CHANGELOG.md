@@ -1,3 +1,8 @@
+# Unreleased
+
+* Set `O_NONBLOCK` on sockets on macOS too, where `send` blocks on a full one
+  even with `MSG_DONTWAIT`.
+
 # 0.4.7
 
 * Fall back to nonblocking writes for iterator wake-ups when socket sends are

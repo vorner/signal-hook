@@ -106,7 +106,12 @@ impl WakeFd {
         add_fcntl_flag(raw, libc::F_GETFD, libc::F_SETFD, libc::FD_CLOEXEC)?;
         let res = unsafe { libc::send(raw, &[] as *const _, 0, MSG_NOWAIT) };
         let method = match (res, Error::last_os_error().kind()) {
-            (0, _) | (-1, ErrorKind::WouldBlock) => WakeMethod::Send,
+            (0, _) | (-1, ErrorKind::WouldBlock) => {
+                // macOS blocks on a full socket even with MSG_DONTWAIT.
+                #[cfg(target_vendor = "apple")]
+                add_fcntl_flag(raw, libc::F_GETFL, libc::F_SETFL, libc::O_NONBLOCK)?;
+                WakeMethod::Send
+            }
             _ => {
                 add_fcntl_flag(raw, libc::F_GETFL, libc::F_SETFL, libc::O_NONBLOCK)?;
                 WakeMethod::Write
@@ -181,7 +186,8 @@ pub(crate) fn wake(pipe: BorrowedFd<'_>, method: WakeMethod) {
 /// * The [`FD_CLOEXEC`][libc::FD_CLOEXEC] flag is set on the file descriptor.
 /// * If the file descriptor can be used with [`send`][libc::send], it'll be used together with
 ///   [`MSG_DONTWAIT`][libc::MSG_DONTWAIT]. This is tested by sending `0` bytes of data (depending
-///   on the socket type, this might wake the read end with an empty message).
+///   on the socket type, this might wake the read end with an empty message). On Apple platforms,
+///   [`O_NONBLOCK`][libc::O_NONBLOCK] is set as well, because `send` could still block there.
 /// * If it is not possible, the [`O_NONBLOCK`][libc::O_NONBLOCK] will be set on the file
 ///   descriptor and [`write`][libc::write] will be used instead.
 pub fn register_raw(signal: c_int, pipe: OwnedFd) -> Result<SigId, Error> {
@@ -227,6 +233,18 @@ mod tests {
         let mut buff = [0; 1];
         read.read_exact(&mut buff)?;
         assert_eq!(b"X", &buff);
+        crate::low_level::unregister(id);
+        Ok(())
+    }
+
+    #[test]
+    fn full_socket_does_not_block() -> Result<(), Error> {
+        let (_read, write) = UnixStream::pair()?;
+        let id = register(libc::SIGUSR1, write)?;
+        // More than fits into the socket.
+        for _ in 0..10_000 {
+            wakeup();
+        }
         crate::low_level::unregister(id);
         Ok(())
     }
