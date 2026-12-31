@@ -90,35 +90,11 @@ const MSG_NOWAIT: i32 = libc::MSG_DONTWAIT;
 
 // If the read end is already closed (eg. `Handle::close` called after the `Signals` got dropped),
 // the send fails with `EPIPE` and, by default, raises `SIGPIPE`, killing the whole process. Ask the
-// kernel not to do that on the platforms where the flag is supported.
-#[cfg(any(
-    target_os = "android",
-    target_os = "dragonfly",
-    target_os = "freebsd",
-    target_os = "haiku",
-    target_os = "hurd",
-    target_os = "illumos",
-    target_os = "linux",
-    target_os = "netbsd",
-    target_os = "openbsd",
-    target_os = "solaris",
-    target_vendor = "apple",
-))]
-const SEND_FLAGS: c_int = MSG_NOWAIT | libc::MSG_NOSIGNAL;
-#[cfg(not(any(
-    target_os = "android",
-    target_os = "dragonfly",
-    target_os = "freebsd",
-    target_os = "haiku",
-    target_os = "hurd",
-    target_os = "illumos",
-    target_os = "linux",
-    target_os = "netbsd",
-    target_os = "openbsd",
-    target_os = "solaris",
-    target_vendor = "apple",
-)))]
+// kernel not to do that. The flag is a part of POSIX, only a few platforms miss it in libc.
+#[cfg(any(target_os = "redox", target_os = "vita", target_os = "vxworks"))]
 const SEND_FLAGS: c_int = MSG_NOWAIT;
+#[cfg(not(any(target_os = "redox", target_os = "vita", target_os = "vxworks")))]
+const SEND_FLAGS: c_int = MSG_NOWAIT | libc::MSG_NOSIGNAL;
 
 #[derive(Copy, Clone)]
 pub(crate) enum WakeMethod {

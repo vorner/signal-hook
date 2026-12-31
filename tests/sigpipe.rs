@@ -2,13 +2,9 @@
 //!
 //! This lives in its own test binary, because it restores the default SIGPIPE disposition (the
 //! Rust runtime ignores SIGPIPE by default) and a failure kills the whole process.
-#![cfg(any(
-    target_os = "android",
-    target_os = "freebsd",
-    target_os = "linux",
-    target_os = "netbsd",
-    target_os = "openbsd",
-    target_vendor = "apple",
+#![cfg(all(
+    unix,
+    not(any(target_os = "redox", target_os = "vita", target_os = "vxworks"))
 ))]
 
 extern crate signal_hook;
@@ -25,6 +21,7 @@ fn default_sigpipe() {
 
 #[test]
 fn close_after_reader_dropped() {
+    let _lock = serial_test::lock();
     default_sigpipe();
     let signals = Signals::new([SIGUSR2]).unwrap();
     let handle = signals.handle();
@@ -36,6 +33,7 @@ fn close_after_reader_dropped() {
 
 #[test]
 fn signal_after_reader_dropped() {
+    let _lock = serial_test::lock();
     default_sigpipe();
     let (read, write) = UnixStream::pair().unwrap();
     let id = pipe::register(SIGUSR1, write).unwrap();
