@@ -192,6 +192,18 @@ impl Slot {
         let mut siginfo = flags;
         siginfo = libc::SA_SIGINFO as _;
         let flags = flags | siginfo;
+        // Run the handler on the alternate signal stack in threads that have one. Go needs this, as
+        // goroutine stacks can be too small for a signal frame. Without an alternate stack, the
+        // flag has no effect.
+        //
+        // QNX 7.x doesn't have the flag. On QNX 8, it needs libc 0.2.190 or newer.
+        #[cfg(not(target_os = "nto"))]
+        let flags = {
+            #[allow(unused_assignments)]
+            let mut onstack = flags;
+            onstack = libc::SA_ONSTACK as _;
+            flags | onstack
+        };
         new.sa_flags = flags as _;
         // C data structure, expected to be zeroed out.
         let mut old: libc::sigaction = unsafe { mem::zeroed() };
@@ -505,6 +517,9 @@ const FORBIDDEN_IMPL: &[c_int] = &[SIGKILL, SIGSTOP, SIGILL, SIGFPE, SIGSEGV];
 /// * Accessing globals or thread-locals without synchronization is not allowed (however, mutexes
 ///   are not within the async-signal-safe functions, therefore the synchronization is limited to
 ///   using atomics).
+/// * The action must not use much stack. It runs on the alternate signal stack if the thread has
+///   one (the Rust standard library sets one up for its threads on many platforms) and that one
+///   may be only a few kilobytes large.
 ///
 /// The underlying reason is, signals are asynchronous (they can happen at arbitrary time) and are
 /// run in context of arbitrary thread (with some limited control of at which thread they can run).

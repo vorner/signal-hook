@@ -1,3 +1,9 @@
+# Unreleased
+
+* registry: Install signal handlers with `SA_ONSTACK`, as needed by programs that
+  also contain Go code. In threads with an alternate signal stack, the handlers
+  now run on that stack, which may be small.
+
 # 0.4.7
 
 * Fall back to nonblocking writes for iterator wake-ups when socket sends are
